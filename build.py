@@ -17,5 +17,5 @@ head = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
         f'<meta property="og:description" content="{DESC}"><meta property="og:locale" content="ar_AR">'
         f'<link rel="icon" href="{ICON}">'
         '<style>html{color-scheme:light}[hidden]{display:none!important}body{margin:0}</style></head><body>')
-open('docs/index.html', 'w', encoding='utf8').write(head + src + '</body></html>')
+open('docs/index.html', 'w', encoding='utf8', newline='\n').write(head + src + '</body></html>')
 print('built docs/index.html')

@@ -217,6 +217,7 @@ async function resetMocks() {
 
 async function openSite(lang = 'ar', hash = '#project', { mockTurnstile = false } = {}) {
   const page = await newPage(chrome.browserPort);
+  await page.cdp.send('Page.addScriptToEvaluateOnNewDocument', {source: "localStorage.removeItem('simt-lang')"});
   if (mockTurnstile) {
     await page.cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `
@@ -416,9 +417,9 @@ for (const lang of ['ar', 'en']) {
 
     const page = await openSite(lang, '#services', { mockTurnstile: true });
     try {
-      // Pick package "تأسيس وتشغيل" (index 3) exclusively to verify no prefix collision with "تأسيس"/"تشغيل"
+      // Pick package "التشغيل" (index 3) exclusively to verify no prefix collision with "الاقتصادية"/"تشغيل"
       await page.cdp.eval(`(() => {
-        const el = [...document.querySelectorAll('[data-pack]')].find((a) => a.dataset.pack.includes('تأسيس وتشغيل'));
+        const el = [...document.querySelectorAll('[data-pack]')].find((a) => a.dataset.pack.includes('التشغيل'));
         if (!el) throw new Error('pack link missing');
         el.click();
       })()`);
@@ -443,7 +444,7 @@ for (const lang of ['ar', 'en']) {
       assert.equal(body.name, 'سارة أحمد');
       assert.equal(body.path, 'packages');
       assert.equal(body.page, '/project');
-      assert.ok(body.service.includes('تأسيس وتشغيل'));
+      assert.ok(body.service.includes('التشغيل'));
       assert.ok(body.service.length <= 120);
       assert.deepEqual(body.order, { kind: 'packages', key: 3 });
       assert.match(body.details.rid, UUID_RE);
@@ -470,7 +471,7 @@ for (const lang of ['ar', 'en']) {
     const page = await openSite(lang, '#services');
     try {
       await page.cdp.eval(`(() => {
-        const el = [...document.querySelectorAll('[data-pack]')].find((a) => a.dataset.pack.startsWith('بناء'));
+        const el = [...document.querySelectorAll('[data-pack]')].find((a) => a.dataset.pack.startsWith('المتوسطة'));
         el.click();
       })()`);
       await completeBrief(page.cdp, { serviceIndices: [1, 2] });
@@ -480,7 +481,7 @@ for (const lang of ['ar', 'en']) {
       const { body } = intakeCalls[0];
       assert.equal(body.path, 'project');
       assert.deepEqual(body.order, { kind: 'packages', key: 1 });
-      assert.ok(body.service.startsWith('بناء'));
+      assert.ok(body.service.startsWith('المتوسطة'));
       assert.ok(body.service.includes('التصميم'));
       assert.ok(body.service.includes('المونتاج'));
     } finally {
@@ -513,7 +514,7 @@ for (const lang of ['ar', 'en']) {
       })()`);
 
       const mid = await getSummaryState(page.cdp);
-      assert.doesNotMatch(mid.text, /وصل طلبك|reached the Simt team|reached us/i, 'must not claim success on dropped request');
+      assert.doesNotMatch(mid.text, /وصل طلبك|reached the Samt team|reached us/i, 'must not claim success on dropped request');
 
       await clickSend(page.cdp, 1, lang === 'en');
       await waitForNoteOrDone(page.cdp, `document.getElementById('chat-log').textContent.includes('SMT-112233445566')`);
@@ -552,7 +553,7 @@ for (const lang of ['ar', 'en']) {
           return b && !b.disabled && (document.querySelector('#chat-in .chat-note[role="status"]')?.textContent || '').length > 0;
         })()`);
         const st = await getSummaryState(page.cdp);
-        assert.doesNotMatch(st.text, /وصل طلبك|reached the Simt team|reached us/i, `scenario=${scenario} must not show arrived`);
+        assert.doesNotMatch(st.text, /وصل طلبك|reached the Samt team|reached us/i, `scenario=${scenario} must not show arrived`);
         assert.match(st.boxText, lang === 'en' ? /Could not send right now/i : /تعذّر الإرسال الآن/);
         assert.ok(st.buttons.some((b) => b.href.includes('wa.me/962795195752')), `scenario=${scenario} keeps WhatsApp`);
         assert.ok(st.buttons.some((b) => /نسخ|Copy/i.test(b.text)), `scenario=${scenario} keeps Copy`);
@@ -583,7 +584,7 @@ for (const lang of ['ar', 'en']) {
       } else {
         assert.match(st.boxText, /Try again in ten minutes or use WhatsApp/i);
       }
-      assert.doesNotMatch(st.text, /وصل طلبك|reached the Simt team|reached us/i);
+      assert.doesNotMatch(st.text, /وصل طلبك|reached the Samt team|reached us/i);
       assert.ok(st.buttons.some((b) => b.href.includes('wa.me/962795195752')));
       assert.ok(st.buttons.some((b) => /نسخ|Copy/i.test(b.text)));
     } finally {
@@ -611,7 +612,7 @@ for (const lang of ['ar', 'en']) {
     }
   });
 
-  test(`[${lang}] Simt AI calls /api/chat (success + failure WhatsApp fallback)`, async () => {
+  test(`[${lang}] Samt AI calls /api/chat (success + failure WhatsApp fallback)`, async () => {
     await resetMocks();
     chatHandler = (_call, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -749,15 +750,15 @@ for (const lang of ['ar', 'en']) {
         document.getElementById('c-send').click();
       })()`);
       await waitForNoteOrDone(page.cdp, `!document.getElementById('c-send').disabled && document.getElementById('c-msg').textContent.length > 0`);
-      assert.doesNotMatch(await page.cdp.eval(`document.getElementById('c-msg').textContent`), /وصل طلبك|reached the Simt team|reached us/i);
+      assert.doesNotMatch(await page.cdp.eval(`document.getElementById('c-msg').textContent`), /وصل طلبك|reached the Samt team|reached us/i);
 
       await page.cdp.eval(`document.getElementById('c-send').click()`);
       await waitForNoteOrDone(page.cdp, `!document.getElementById('c-send').disabled && /عشر دقائق|ten minutes/i.test(document.getElementById('c-msg').textContent)`);
-      assert.doesNotMatch(await page.cdp.eval(`document.getElementById('c-msg').textContent`), /وصل طلبك|reached the Simt team|reached us/i);
+      assert.doesNotMatch(await page.cdp.eval(`document.getElementById('c-msg').textContent`), /وصل طلبك|reached the Samt team|reached us/i);
 
       await page.cdp.eval(`document.getElementById('c-send').click()`);
       await waitForNoteOrDone(page.cdp, `!document.getElementById('c-send').disabled && /تعذّر|Could not send/i.test(document.getElementById('c-msg').textContent)`);
-      assert.doesNotMatch(await page.cdp.eval(`document.getElementById('c-msg').textContent`), /وصل طلبك|reached the Simt team|reached us/i);
+      assert.doesNotMatch(await page.cdp.eval(`document.getElementById('c-msg').textContent`), /وصل طلبك|reached the Samt team|reached us/i);
 
       await page.cdp.eval(`document.getElementById('c-send').click()`);
       await waitForNoteOrDone(page.cdp, `document.getElementById('c-msg').textContent.includes('SMT-778899AABBCC')`);
@@ -800,10 +801,10 @@ test('edge cases: Arabic-Indic phone digits accepted, long inputs capped to serv
 
 test('all 4 package names map to exact keys 0..3 without prefix collisions', async () => {
   const cases = [
-    ['تأسيس (', 0],
-    ['بناء (', 1],
-    ['تشغيل (', 2],
-    ['تأسيس وتشغيل (', 3],
+    ['الاقتصادية (', 0],
+    ['المتوسطة (', 1],
+    ['المتقدمة (', 2],
+    ['التشغيل (', 3],
   ];
   for (const [prefix, key] of cases) {
     await resetMocks();
@@ -879,7 +880,7 @@ test('AR <-> EN toggle cleanly retranslates consent, buttons, 429/409/400 errors
     await waitForNoteOrDone(page.cdp, `document.getElementById('chat-log').textContent.includes('SMT-ABCDEF012345')`);
 
     const enDone = await page.cdp.eval(`document.querySelector('#chat-log .msg.bot:last-child')?.textContent || ''`);
-    assert.match(enDone, /Your order reached the Simt team with tracking code:\s*SMT-ABCDEF012345\.\s*Our team will review it/);
+    assert.match(enDone, /Your order reached the Samt team with tracking code:\s*SMT-ABCDEF012345\.\s*Our team will review it/);
     // Toggle EN -> AR after success: split nodes and track link must revert cleanly to Arabic
     await page.cdp.eval(`document.getElementById('lang').click()`);
     await waitForNoteOrDone(page.cdp, `document.querySelector('#chat-log a[href*="/track?c="]')?.getAttribute('href') === '/track?c=SMT-ABCDEF012345'`);
@@ -947,7 +948,7 @@ test('store cart: in-flight addition is preserved, Turnstile resets, stale code 
   }
 });
 
-test('Simt AI: forwards package order context, handles 429, keeps failed turn out of hist, and stops talking on reset', async () => {
+test('Samt AI: forwards package order context, handles 429, keeps failed turn out of hist, and stops talking on reset', async () => {
   await resetMocks();
   chatHandler = (_call, res) => {
     if (chatCalls.length === 1) {
@@ -962,7 +963,7 @@ test('Simt AI: forwards package order context, handles 429, keeps failed turn ou
   const page = await openSite('ar', '#services');
   try {
     await page.cdp.eval(`(() => {
-      window.__brief.pack = 'تشغيل ($600)';
+      window.__brief.pack = 'المتقدمة ($300)';
       location.hash = '#ai';
     })()`);
     await page.cdp.eval(`new Promise((r) => setTimeout(r, 700))`);
