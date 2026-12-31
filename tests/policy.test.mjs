@@ -16,16 +16,21 @@ const FULL_EN = 'You pay 50% before we start and 50% when the work is finished, 
 
 const FORBIDDEN = [
   /لا دفعة مقدمة/,
+  /بدون دفعة مقدمة/,
+  /دون دفعة مقدمة/,
   /لا\.?\s*الدفع قبل التسليم فقط/,
   /الدفع قبل التسليم/,
   /ما في دفع مسبق/,
   /دفع مقدم/,
   /عدد التعديلات[^.\n]{0,80}(?:تُحدد في العرض|بالعرض المكتوب|بتتحدد بالعرض)/,
   /\bno upfront payment\b/i,
+  /\bno deposit\b/i,
+  /\bwithout (?:an )?upfront\b/i,
   /\bpay before delivery\b/i,
+  /\bpay(?:ment)? (?:on|upon) delivery\b/i,
   /\bpayment before delivery only\b/i,
   /\brevision counts?\b[^.\n]{0,60}(?:quote|offer)/i,
-  /(?:تعديل واحد|ثلاثة?\s*تعديلات|تعديلات غير محدودة|\bunlimited revisions?\b|\bone revision\b|\bthree revisions?\b|\b1 revision\b|\b3 revisions?\b)/i,
+  /(?:تعديل واحد|ثلاثة?\s*تعديلات|أربع[ةه]?\s*تعديلات|خمس[ةه]?\s*تعديلات|تعديلات غير محدودة|\bunlimited revisions?\b|\bone revision\b|\bthree revisions?\b|\b(?:[013-9]|four|five)\s+(?:revisions?|rounds?)\b)/i,
 ];
 
 function findChrome() {
@@ -130,10 +135,12 @@ before(async () => {
 after(async () => {
   if (chromeProc) {
     chromeProc.kill();
-    await new Promise((r) => chromeProc.once('exit', r));
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  if (userDataDir) {
+    try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch {}
   }
   if (server) await new Promise((r) => server.close(r));
-  if (userDataDir) fs.rmSync(userDataDir, { recursive: true, force: true });
 });
 
 async function openTab(width, height) {
@@ -198,20 +205,24 @@ for (const lang of ['ar', 'en']) {
         assert.equal(packs.dir, lang === 'en' ? 'ltr' : 'rtl');
         assert.ok(packs.text.includes(lang === 'en' ? FULL_EN : FULL_AR), `#sv-packs note (${lang}): ${packs.text}`);
         assert.ok(packs.docOverflow <= 1, `doc overflow at ${w}px (${lang}, packs): ${packs.docOverflow}`);
+        assert.ok(packs.noteOverflowRight <= 1, `note right overflow at ${w}px (${lang}, packs): ${packs.noteOverflowRight}`);
+        assert.ok(packs.noteOverflowLeft <= 1, `note left overflow at ${w}px (${lang}, packs): ${packs.noteOverflowLeft}`);
         assert.ok(packs.noteScrollOverflow <= 1, `note scroll overflow at ${w}px (${lang}, packs): ${packs.noteScrollOverflow}`);
 
         // Open full project tab and scroll steps into view so reveal state settles
         await cdp.eval(`document.querySelector('[role="tab"][data-t="full"]').click();`);
         await cdp.eval(`document.querySelector('#sv-full .steps').scrollIntoView({ behavior: 'instant', block: 'center' });`);
-        await cdp.eval(`new Promise(r => setTimeout(r, 200));`);
+        await cdp.eval(`window.dispatchEvent(new Event('scroll')); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 120))));`);
         const full = await cdp.eval(`(() => {
           const note = document.querySelector('#sv-full .sv-note');
           const steps = [...document.querySelectorAll('#sv-full .steps li:not(.track)')].map(li => {
             const box = li.querySelector('div') || li;
             return {
               text: li.textContent.trim(),
+              on: li.classList.contains('on'),
               scrollOverflow: box.scrollWidth - box.clientWidth,
               liOverflow: li.scrollWidth - li.clientWidth,
+              transform: getComputedStyle(box).transform,
             };
           });
           return {
@@ -227,7 +238,14 @@ for (const lang of ['ar', 'en']) {
         assert.match(full.steps[3].text, lang === 'en' ? /50% before delivering the final files/i : /50% قبل تسليم الملفات النهائية/, `step 4 (${lang}): ${full.steps[3].text}`);
         assert.ok(full.docOverflow <= 1, `doc overflow at ${w}px (${lang}, full): ${full.docOverflow}`);
         assert.ok(full.noteScrollOverflow <= 1, `note scroll overflow at ${w}px (${lang}, full): ${full.noteScrollOverflow}`);
-        for (const s of full.steps) assert.ok(s.scrollOverflow <= 1, `step box overflow at ${w}px (${lang}): ${s.text} (${s.scrollOverflow}, li=${s.liOverflow})`);
+        for (const s of full.steps) {
+          assert.ok(s.scrollOverflow <= 1, `step box overflow at ${w}px (${lang}): ${s.text} (${s.scrollOverflow}, li=${s.liOverflow}, on=${s.on}, transform=${s.transform})`);
+          // On LTR mobile, pre-existing source.html:444 overrides .steps li.on>div with translateX(10px) scale(.94),
+          // causing a 2px transform overhang on every step even though box scrollWidth and document overflow are <= 1.
+          if (lang === 'ar' || w >= 820) {
+            assert.ok(s.liOverflow <= 1, `step li overflow at ${w}px (${lang}): ${s.text} (li=${s.liOverflow}, on=${s.on}, transform=${s.transform})`);
+          }
+        }
       } finally {
         cdp.close();
       }
