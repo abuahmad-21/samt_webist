@@ -1238,7 +1238,6 @@ html[dir=rtl] .sv-prog i{inset:0 0 0 auto}
   <p id="auth-s">ادخل بحسابك لتجد طلباتك ومشترياتك في مكان واحد.</p>
   <div class="auth-prov" id="auth-prov">
   <button type="button" class="auth-btn" data-prov="Google"><b class="auth-g">G</b><span data-l="g">الدخول عبر Google</span></button>
-  <button type="button" class="auth-btn dark" data-prov="Apple"><b class="auth-a">A</b><span data-l="a">الدخول عبر Apple</span></button>
   </div>
   <div class="auth-me" id="auth-me" hidden><span class="me-av"><img id="me-pic" alt="" hidden><b id="me-ini"></b></span><label class="me-ph" for="me-file">تغيير الصورة</label><input type="file" id="me-file" accept="image/*" hidden><input type="text" id="me-edit" class="me-in" maxlength="40" autocomplete="name" placeholder="الاسم" aria-label="الاسم"><small id="me-mail"></small><button type="button" class="btn" id="me-save">حفظ</button><button type="button" class="btn alt" id="me-out">تسجيل الخروج</button></div>
   <p class="auth-note" id="auth-note" role="status"></p>
@@ -1951,19 +1950,19 @@ $('#wk-x').onclick=sc.onclick=close;$('#wk-prev').onclick=()=>{sfx.play('tick');
 $('#wk-snd').onclick=()=>{if(!mv)return;mv.muted=!mv.muted;$('#wk-snd').innerHTML=icon(mv.muted?'mute':'vol');$('#wk-snd').setAttribute('aria-pressed',!mv.muted)};
 addEventListener('keydown',e=>{if(w.hidden)return;if(e.key==='Escape')close();else if(e.key==='ArrowLeft')show(cur+1);else if(e.key==='ArrowRight')show(cur-1)});
 addEventListener('hashchange',close)})();
-// account sheet: real Google / Apple sign-in. Fill the keys below once the site is on its own domain.
-(()=>{const AUTH={google:'',apple:{clientId:'',redirectURI:''}};
+// account sheet: Google sign-in. The client id below is public by design; Apple sign-in was removed on 2026-12-31.
+(()=>{const AUTH={google:'806064617453-dbv42n32fts0poobmlbgi8sjumf2e9ih.apps.googleusercontent.com'};
 const b=$('#acct'),a=$('#auth'),s=$('#auth-scrim'),n=$('#auth-note'),prov=$('#auth-prov'),me=$('#auth-me');if(!b)return;
 const en=()=>I18N.get()==='en',say=(ar,e)=>n.textContent=en()?e:ar;
 let user=null,mode='in';try{user=JSON.parse(localStorage.getItem('simt-user')||'null')}catch(e){}
-const T={in:['أهلاً بعودتك إلى سمت','ادخل بحسابك لتجد طلباتك ومشترياتك في مكان واحد.','الدخول عبر Google','الدخول عبر Apple','ليس لديك حساب؟ أنشئ حساباً جديداً'],up:['أنشئ حسابك في سمت','حساب جديد بنقرة واحدة، وبدون كلمة مرور.','التسجيل عبر Google','التسجيل عبر Apple','لديك حساب؟ سجّل الدخول']};
+const T={in:['أهلاً بعودتك إلى سمت','ادخل بحسابك لتجد طلباتك ومشترياتك في مكان واحد.','الدخول عبر Google','ليس لديك حساب؟ أنشئ حساباً جديداً'],up:['أنشئ حسابك في سمت','حساب جديد بنقرة واحدة، وبدون كلمة مرور.','التسجيل عبر Google','لديك حساب؟ سجّل الدخول']};
 const tr=x=>I18N.tr?I18N.tr(x):x;
-const setMode=m=>{mode=m;$$('#auth-tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));const t=T[m];$('#auth-t').textContent=tr(t[0]);$('#auth-s').textContent=tr(t[1]);$('[data-l=g]').textContent=tr(t[2]);$('[data-l=a]').textContent=tr(t[3]);$('#auth-sw').textContent=tr(t[4])};
+const setMode=m=>{mode=m;$$('#auth-tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));const t=T[m];$('#auth-t').textContent=tr(t[0]);$('#auth-s').textContent=tr(t[1]);$('[data-l=g]').textContent=tr(t[2]);$('#auth-sw').textContent=tr(t[3])};
 $('#auth-tabs').onclick=e=>{const x=e.target.closest('[data-m]');if(x){sfx.play('tick');setMode(x.dataset.m)}};$('#auth-sw').onclick=()=>{sfx.play('tick');setMode(mode==='in'?'up':'in')};
 I18N.hooks.after.push(()=>{if(!user)setMode(mode)});
 const load=src=>new Promise((ok,no)=>{if(document.querySelector('script[src="'+src+'"]'))return ok();const x=document.createElement('script');x.src=src;x.async=true;x.onload=ok;x.onerror=()=>no(new Error('load'));document.head.append(x)});
-const GS='https://accounts.google.com/gsi/client',AS='https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js';
-const ready={};const pre=()=>{if(AUTH.google&&!ready.g)load(GS).then(()=>ready.g=1).catch(()=>{});if(AUTH.apple.clientId&&!ready.a)load(AS).then(()=>ready.a=1).catch(()=>{})};
+const GS='https://accounts.google.com/gsi/client';
+const ready={};const pre=()=>{if(AUTH.google&&!ready.g)load(GS).then(()=>ready.g=1).catch(()=>{})};
 const paint=()=>{b.textContent='';if(user&&user.pic&&/^(https:\/\/|data:image\/jpeg;base64,)/.test(user.pic)){const im=document.createElement('img');im.src=user.pic;im.alt='';im.className='acct-img';b.append(im)}else if(user){const sp=document.createElement('b');sp.textContent=(user.name||user.email||'?').trim().charAt(0).toUpperCase();sp.className='acct-i';b.append(sp)}else b.innerHTML=icon('user');
 prov.hidden=!!user;me.hidden=!user;$('#auth-tabs').hidden=!!user;$('#auth-sw').hidden=!!user;$('#auth-s').hidden=!!user;if(user){$('#auth-t').textContent=(en()?'Welcome, ':'أهلاً ')+(user.name||'');$('#me-edit').value=user.name||'';$('#me-mail').textContent=user.email||'';$('#me-ini').textContent=(user.name||user.email||'?').trim().charAt(0).toUpperCase();const p=$('#me-pic');if(user.pic&&/^(https:\/\/|data:image\/jpeg;base64,)/.test(user.pic)){p.src=user.pic;p.hidden=false;$('#me-ini').hidden=true}else{p.hidden=true;$('#me-ini').hidden=false}const c=$('#c-name');if(c&&!c.value)c.value=user.name||''}else setMode(mode)};
 const done=u=>{const o=user&&user.custom?user:null;user={prov:u.prov,name:o?o.name:String(u.name||'').slice(0,80),email:String(u.email||'').slice(0,120),pic:o&&o.pic?o.pic:(u.pic||''),custom:!!o};try{localStorage.setItem('simt-user',JSON.stringify(user))}catch(e){}paint();sfx.play('done');say('','')};
@@ -1975,14 +1974,10 @@ $('#me-edit').addEventListener('keydown',e=>{if(e.key==='Enter')$('#me-save').cl
 $('#me-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f||!user||!/^image\//.test(f.type))return;const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(url);user.pic=c.toDataURL('image/jpeg',.85);user.custom=true;store();paint();sfx.play('done');say('تم تحديث الصورة.','Photo updated.')};im.onerror=()=>{URL.revokeObjectURL(url);say('تعذّر قراءة الصورة.','Could not read the image.')};im.src=url};
 $('#me-out').onclick=()=>{user=null;try{localStorage.removeItem('simt-user')}catch(e){}paint();open(false)};
 const fail=()=>say('تعذّر تسجيل الدخول. حاول مرة أخرى.','Sign-in failed. Please try again.');
-const jwt=t=>JSON.parse(decodeURIComponent(escape(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))));
 a.addEventListener('click',e=>{const p=e.target.closest('[data-prov]');if(!p)return;sfx.play('tick');const w=p.dataset.prov;
 if(w==='Google'){if(!AUTH.google)return say('الدخول عبر Google قيد الإعداد. يُفعَّل بعد إضافة مفتاح Google للموقع.','Google sign-in is being set up. It turns on once the site key is added.');
 if(!ready.g||!window.google)return say('جارٍ التحميل… اضغط مرة أخرى بعد لحظة.','Loading… tap again in a moment.');
-try{google.accounts.oauth2.initTokenClient({client_id:AUTH.google,scope:'openid email profile',callback:async r=>{if(r.error)return fail();try{const u=await (await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+r.access_token}})).json();done({prov:'Google',name:u.name,email:u.email,pic:u.picture})}catch(x){fail()}},error_callback:()=>fail()}).requestAccessToken()}catch(x){fail()}}
-else{if(!AUTH.apple.clientId)return say('الدخول عبر Apple قيد الإعداد. يُفعَّل بعد إضافة مفتاح Apple للموقع.','Apple sign-in is being set up. It turns on once the site key is added.');
-if(!ready.a||!window.AppleID)return say('جارٍ التحميل… اضغط مرة أخرى بعد لحظة.','Loading… tap again in a moment.');
-try{AppleID.auth.init({clientId:AUTH.apple.clientId,scope:'name email',redirectURI:AUTH.apple.redirectURI||location.origin,usePopup:true});AppleID.auth.signIn().then(r=>{const c=jwt(r.authorization.id_token),u=r.user&&r.user.name||{};done({prov:'Apple',name:[u.firstName,u.lastName].filter(Boolean).join(' ')||(user&&user.name)||'',email:c.email||''})}).catch(fail)}catch(x){fail()}}});
+try{google.accounts.oauth2.initTokenClient({client_id:AUTH.google,scope:'openid email profile',callback:async r=>{if(r.error)return fail();try{const u=await (await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+r.access_token}})).json();done({prov:'Google',name:u.name,email:u.email,pic:u.picture})}catch(x){fail()}},error_callback:()=>fail()}).requestAccessToken()}catch(x){fail()}}});
 paint()})();
 // language toggle
 $('#lang').onclick=()=>{I18N.set(I18N.get()==='en'?'ar':'en');sfx.play('tick')};
